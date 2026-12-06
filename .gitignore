@@ -15,3 +15,4 @@ sorties/
 api/sorties/
 *.log
 note/*.html
+data/mstl/

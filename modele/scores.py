@@ -37,6 +37,10 @@ def main():
     p.to_parquet(ICI / "data" / "predictions.parquet", index=False)  # l'analyse et le reporting lisent la même période
     w = p.pivot_table(index=["ts", "jour"], columns="modele", values="prevision").join(
         p.drop_duplicates("ts").set_index(["ts", "jour"])[["conso"]]).reset_index()
+    fichiers = sorted((ICI / "data" / "mstl").glob("*.parquet"))
+    if fichiers:  # référence MSTL (modele/mstl.py), comparée sur les seules demi-heures qu'elle couvre
+        ms = pd.concat(pd.read_parquet(f) for f in fichiers)
+        w = w.merge(ms[["ts", "prevision"]].rename(columns={"prevision": "mstl"}), on="ts", how="inner")
     for col in ("rte_j1", "lgbm_temp_prevue"):
         w[col + "_recale"] = recaler(w, col)
     modeles = [c for c in w.columns if c not in ("ts", "jour", "conso")]

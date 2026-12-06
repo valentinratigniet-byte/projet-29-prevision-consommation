@@ -24,6 +24,7 @@ Erreur moyenne en % de la consommation (WAPE) et biais (prévu − réalisé), s
 | Prévision | Avr. 2024 → août 2026 (consolidé) | Sept. → nov. 2026 (temps réel) |
 |---|---|---|
 | Naïve : même demi-heure, 7 jours plus tôt | 6,46 % · biais +0,15 % | 5,73 % · biais −2,97 % |
+| Statistique : MSTL (saisons jour + semaine, sans météo) | 3,74 % · biais −0,11 % | 2,98 % · biais −0,38 % |
 | **Modèle, température prévue la veille** | **2,08 % · biais +0,22 %** | **2,16 % · biais +0,61 %** |
 | Modèle, température observée (borne haute) | 2,05 % | 2,05 % |
 | RTE J-1 | 2,70 % · biais −2,15 % | **1,42 %** · biais +0,34 % |
@@ -31,7 +32,8 @@ Erreur moyenne en % de la consommation (WAPE) et biais (prévu − réalisé), s
 
 Ce qu'il faut en retenir :
 
-- **Le modèle divise par trois l'erreur de la prévision naïve**, de 6,5 % à 2,1 %.
+- **Le modèle divise par trois l'erreur de la prévision naïve**, de 6,5 % à 2,1 %. Il fait aussi mieux que la
+  référence statistique MSTL (3,7 %), qui ne voit ni la météo ni le calendrier : c'est ce que rapportent ces variables.
 - **RTE reste meilleur, et c'est la comparaison temps réel qui le montre** : 1,42 % contre 2,16 %. Sur la période
   consolidée, RTE semble moins bon (2,70 %), mais c'est un artefact de périmètre (voir plus bas). Une fois ce biais
   retiré, les deux prévisions font jeu égal (2,10 % contre 2,08 %).
@@ -79,9 +81,9 @@ observée) et **écart propre au modèle**. Il le ventile par type de jour, expl
 ou non une ré-estimation. Le backtest montre qu'un recalage systématique sur le biais du mois précédent *dégrade* la prévision (2,16 % → 2,40 % en
 temps réel) : le reporting ne propose donc une correction que si le biais persiste trois mois dans le même sens.
 
-**Ce qui manque encore :** une référence statistique MSTL, réajustée chaque jour sur 8 semaines. Elle est codée
-(c'est le comportement par défaut du backtest), mais son calcul a été interrompu faute de mémoire libre sur le poste :
-elle est donc absente des chiffres. **Ce que j'ai écarté :** l'entraînement sur les seules années récentes (un peu
+La référence statistique MSTL est réajustée chaque jour sur les 8 dernières semaines, avec la même origine que
+RTE (la veille à 9 h 30), dans un script à part qui enregistre chaque mois et reprend s'il est interrompu.
+**Ce que j'ai écarté :** l'entraînement sur les seules années récentes (un peu
 meilleur en été, moins bon en hiver) et le recalage automatique (voir ci-dessus).
 
 ## Mise en production
@@ -106,6 +108,7 @@ prévision est suivie sur la [page de statut](https://statut.76.13.43.130.sslip.
 ingestion/ingest.py     RTE (ODRÉ), météo observée et prévue (Open-Meteo), calendrier (fériés, ponts, vacances, heure)
 modele/features.py      table de variables, sans fuite ; cible = rapport à la semaine précédente
 modele/backtest.py      réentraînement mensuel, prévisions avec température observée et prévue
+modele/mstl.py          référence statistique MSTL, un fichier par mois, reprise après interruption
 modele/scores.py        WAPE, MAPE, biais, RMSE par période ; runs MLflow
 modele/entrainer.py     modèle de production -> api/modele.txt
 analyse/erreurs.py      erreur par type de jour, 20 pires jours avec leur explication
@@ -119,7 +122,9 @@ tests/test_pipeline.py  fuite, retards, correction météo, calendrier, mesures 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
 python ingestion/ingest.py tout        # ~30 min la première fois (Open-Meteo limite le débit)
-python modele/backtest.py --sans-mstl  # ~25 min
+python modele/backtest.py              # ~25 min
+python modele/mstl.py                  # ~35 min, reprend où il s'est arrêté
+python modele/scores.py
 python analyse/erreurs.py
 python note/reporting.py 2026-10       # mois au choix ; par défaut le dernier mois complet
 python modele/entrainer.py && python api/prevoir.py
