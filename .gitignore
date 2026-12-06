@@ -1,0 +1,9 @@
+.env
+*.env
+__pycache__/
+.venv/
+mlruns/
+mlartifacts/
+data/brut/
+*.duckdb
+*.duckdb.wal
