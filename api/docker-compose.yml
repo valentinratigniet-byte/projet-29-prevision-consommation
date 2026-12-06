@@ -1,0 +1,25 @@
+# Déploiement VPS (réseau Traefik de Coolify). Budget : 256 Mo de mémoire (règle « moitié du disponible »).
+# Tâche quotidienne (cron de l'hôte, 8 h UTC) : docker exec p29-conso python api/prevoir.py
+services:
+  api:
+    build: { context: .., dockerfile: api/Dockerfile }
+    container_name: p29-conso
+    restart: unless-stopped
+    mem_limit: 256m
+    volumes:
+      - ./sorties:/app/sorties
+    networks: [coolify]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: coolify
+      traefik.http.routers.conso-http.entrypoints: http
+      traefik.http.routers.conso-http.rule: Host(`conso.76.13.43.130.sslip.io`)
+      traefik.http.routers.conso-http.middlewares: redirect-to-https
+      traefik.http.routers.conso.entrypoints: https
+      traefik.http.routers.conso.rule: Host(`conso.76.13.43.130.sslip.io`)
+      traefik.http.routers.conso.tls: "true"
+      traefik.http.routers.conso.tls.certresolver: letsencrypt
+      traefik.http.services.conso.loadbalancer.server.port: "8000"
+networks:
+  coolify:
+    external: true

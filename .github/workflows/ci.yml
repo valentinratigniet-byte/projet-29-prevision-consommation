@@ -1,0 +1,26 @@
+# Contrôles du pipeline (fuite d'information, retards, biais météo, calendrier, mesures) + construction de l'image de l'API.
+# Le backtest complet (téléchargements, ~15 min) se lance en local.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  controles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r api/requirements.txt
+      - name: Contrôles du pipeline
+        run: python tests/test_pipeline.py
+      - name: Image Docker de l'API
+        run: |
+          python ingestion/ingest.py calendrier
+          touch api/modele.txt
+          docker build -f api/Dockerfile -t p29-conso .

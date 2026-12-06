@@ -7,3 +7,11 @@ mlartifacts/
 data/brut/
 *.duckdb
 *.duckdb.wal
+mlflow.db
+meteo.log
+data/*.parquet
+api/modele.txt
+sorties/
+api/sorties/
+*.log
+note/*.html

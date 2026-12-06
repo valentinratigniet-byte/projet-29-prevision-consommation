@@ -1,0 +1,7 @@
+type_jour,wape_% lgbm_temp_prevue,wape_% rte_j1,biais_% lgbm_temp_prevue,biais_% rte_j1,jours
+ordinaire,2.0,2.44,0.27,-1.75,556
+vacances scolaires,2.13,2.62,0.38,-2.04,352
+veille / lendemain de férié,2.32,2.8,0.02,-2.01,50
+pont,2.49,2.41,0.29,-1.37,10
+changement d'heure,2.99,2.6,1.36,-2.02,5
+férié,3.3,4.53,-0.48,-4.13,31
